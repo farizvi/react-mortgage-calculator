@@ -1,12 +1,13 @@
 import { z } from 'zod'
+import { MAX_PROPERTY_PRICE, MIN_PROPERTY_PRICE } from '../utils/loanLimits'
 
 export const loanSchema = z
   .object({
     mode: z.enum(['price', 'approved']),
     propertyPrice: z
       .number({ error: 'Enter a property price.' })
-      .min(50_000, 'Property price must be at least $50,000.')
-      .max(20_000_000, 'Property price must be $20,000,000 or less.'),
+      .min(MIN_PROPERTY_PRICE, 'Property price must be at least $50,000.')
+      .max(MAX_PROPERTY_PRICE, 'Property price must be $20,000,000 or less.'),
     approvedLoan: z
       .number({ error: 'Enter an approved loan amount.' })
       .positive('Enter an approved loan amount.'),

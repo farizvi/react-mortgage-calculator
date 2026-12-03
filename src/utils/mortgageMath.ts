@@ -1,4 +1,5 @@
 import type { LoanForm } from '../schemas/loanSchema'
+import { MAX_PROPERTY_PRICE, MIN_PROPERTY_PRICE } from './loanLimits'
 
 export const money = (value: number, decimals = 0) =>
   new Intl.NumberFormat('en-AU', {
@@ -78,6 +79,7 @@ export function calculateLoan(values: LoanForm) {
       if (!interestOnly)
         balance = Math.max(0, balance + monthInterest - monthly)
     }
+
     totalPaidInterest += interest
     years.push({
       year,
@@ -98,4 +100,29 @@ export function calculateLoan(values: LoanForm) {
     years,
     totalPaidInterest,
   }
+}
+
+export type LoanResult = ReturnType<typeof calculateLoan>
+
+export function calculatePriceSensitivity(
+  values: LoanForm,
+  delta: number,
+): number | null {
+  const price = values.propertyPrice + delta
+  const costs = values.autoDuty
+    ? nswDuty(price, values.firstHomeBuyer)
+    : values.upfrontCosts
+  const netDeposit = values.cashDeposit - (values.deductCosts ? costs : 0)
+  const valid =
+    price >= MIN_PROPERTY_PRICE &&
+    price <= MAX_PROPERTY_PRICE &&
+    netDeposit >= 0 &&
+    netDeposit < price
+  if (!valid) return null
+
+  return calculateLoan({
+    ...values,
+    propertyPrice: price,
+    upfrontCosts: costs,
+  }).monthly
 }
