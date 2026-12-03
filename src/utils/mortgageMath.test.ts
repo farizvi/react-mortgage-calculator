@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { defaultLoan, loanSchema } from '../schemas/loanSchema'
-import { calculateLoan, nswDuty, payment } from './mortgageMath'
+import {
+  calculateLoan,
+  calculatePriceSensitivity,
+  nswDuty,
+  payment,
+} from './mortgageMath'
 
 describe('mortgage calculations', () => {
   it('matches the NSW benchmark to the cent', () => {
@@ -46,6 +51,49 @@ describe('mortgage calculations', () => {
     expect(nswDuty(850_000, true)).toBe(9_796.75)
     expect(nswDuty(1_000_000, true)).toBe(39_187)
     expect(nswDuty(4_000_000, false)).toBe(203_237)
+  })
+
+  it('calculates price sensitivity using the appropriate upfront costs', () => {
+    expect(calculatePriceSensitivity(defaultLoan, 0)).toBeCloseTo(5915.2, 2)
+
+    const automatic = {
+      ...defaultLoan,
+      propertyPrice: 799_000,
+      autoDuty: true,
+      firstHomeBuyer: true,
+    }
+    const price = 849_000
+    const duty = 49_000 * 0.195935
+    expect(calculatePriceSensitivity(automatic, 50_000)).toBeCloseTo(
+      payment(price - automatic.cashDeposit + duty, 6.55, 30, 12),
+    )
+    expect(
+      calculatePriceSensitivity({ ...automatic, deductCosts: false }, 50_000),
+    ).toBeCloseTo(payment(price - automatic.cashDeposit, 6.55, 30, 12))
+  })
+
+  it('rejects sensitivity scenarios outside price and net deposit limits', () => {
+    const low = {
+      ...defaultLoan,
+      propertyPrice: 50_000,
+      cashDeposit: 10_000,
+      upfrontCosts: 0,
+    }
+    expect(calculatePriceSensitivity(low, 0)).not.toBeNull()
+    expect(calculatePriceSensitivity(low, -1)).toBeNull()
+    expect(
+      calculatePriceSensitivity({ ...low, propertyPrice: 20_000_000 }, 0),
+    ).not.toBeNull()
+    expect(
+      calculatePriceSensitivity({ ...low, propertyPrice: 20_000_000 }, 1),
+    ).toBeNull()
+    expect(
+      calculatePriceSensitivity({ ...low, cashDeposit: 50_000 }, 0),
+    ).toBeNull()
+    expect(
+      calculatePriceSensitivity({ ...low, upfrontCosts: 10_001 }, 0),
+    ).toBeNull()
+    expect(calculatePriceSensitivity(low, Number.NaN)).toBeNull()
   })
 
   it('rejects cash shortfalls, zero principal and out-of-range values', () => {

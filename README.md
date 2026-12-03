@@ -11,9 +11,13 @@ npm install
 npm run dev
 ```
 
-Run `npm test` for the financial calculation tests and `npm run build` for a production build and TypeScript check. Inputs are saved in the browser's local storage when valid; Reset restores the default scenario.
+Run `npm test` for the calculation and calculator interaction tests and `npm run build` for a production build and TypeScript check. Inputs are saved in the browser's local storage when valid; Reset restores the default scenario.
 
 Use `npm run lint` to check ESLint rules and `npm run lint:fix` to apply supported fixes. Run `npm run format` to format the project with Prettier, or `npm run format:check` to verify formatting without changing files. The TypeScript build checks unused names and types; ESLint uses Babel to parse TypeScript because typescript-eslint does not yet support the project's TypeScript version.
+
+## Project structure
+
+`src/App.tsx` composes the page. Layout components live in `src/components/layout`, calculator components in `src/components/calculator`, and the summary and its cards in `src/components/summary`. `src/hooks/useLoanCalculator.ts` owns form state and persistence; validation and defaults live in `src/schemas`, and financial calculations live in `src/utils`.
 
 ## Assumptions
 

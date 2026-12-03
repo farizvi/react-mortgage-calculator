@@ -1,0 +1,2 @@
+export const MIN_PROPERTY_PRICE = 50_000
+export const MAX_PROPERTY_PRICE = 20_000_000
